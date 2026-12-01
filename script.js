@@ -359,7 +359,6 @@ function openPublicView() {
     openLoginView();
     return;
   }
-  
   document.getElementById('btn-header-staff').classList.add('hidden');
   document.getElementById('login-view').classList.add('hidden');
   document.getElementById('public-view').classList.remove('hidden');
@@ -1106,4 +1105,7 @@ function lookupAndRenderTrackedRequest(rawQuery) {
     `).join('');
   }
 }
+
+
+
 

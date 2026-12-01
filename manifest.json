@@ -1,6 +1,6 @@
 {
   "name": "Customer Service Request",
-  "short_name": "FirebaseApp",
+  "short_name": "CSR Tracker",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -12,7 +12,7 @@
       "type": "image/png"
     },
     {
-      "src": "icon-512.png",
+      "src": "csr.png",
       "sizes": "512x512",
       "type": "image/png"
     }

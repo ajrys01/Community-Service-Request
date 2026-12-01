@@ -103,6 +103,7 @@ let pendingOnlyFilter = false;
 let editingRequestId = null;
 let toastTimeoutId = null;
 let unsubscribeFirestore = null;
+let trackedRequestId = null;
 
 function relativeIsoDate(daysOffset) {
   const date = new Date();
@@ -169,6 +170,7 @@ function subscribeToRequests() {
         }
       });
     }
+
     isInitialSnapshot = false;
 
     requestsData = snapshot.docs.map((docSnap) => ({
@@ -179,6 +181,10 @@ function subscribeToRequests() {
     if (staffUnlocked) {
       refreshStaffPortal();
     }
+        if (trackedRequestId !== null && !document.getElementById('track-view').classList.contains('hidden')) {
+      lookupAndRenderTrackedRequest(String(trackedRequestId));
+    }
+
 
     if (addedRequests.length === 1) {
       notifyStaffOfNewRequest(addedRequests[0]);
@@ -342,6 +348,7 @@ function openLoginView() {
   document.getElementById('header-auth-controls').classList.add('hidden');
   document.getElementById('header-context-label').textContent = 'Sign in with Google to Continue';
   closeManageModal();
+  document.getElementById('track-view').classList.add('hidden');
 }
 
 /* =========================================================================
@@ -352,11 +359,15 @@ function openPublicView() {
     openLoginView();
     return;
   }
+  
   document.getElementById('btn-header-staff').classList.add('hidden');
   document.getElementById('login-view').classList.add('hidden');
   document.getElementById('public-view').classList.remove('hidden');
   document.getElementById('staff-gate-view').classList.add('hidden');
   document.getElementById('staff-portal-view').classList.add('hidden');
+  document.getElementById('track-view').classList.add('hidden');
+  document.getElementById('btn-header-track').classList.remove('hidden');
+
 
   document.getElementById('btn-header-staff').classList.remove('hidden');
   document.getElementById('btn-header-public').classList.add('hidden');
@@ -365,6 +376,8 @@ function openPublicView() {
 }
 
 function openStaffPortalView() {
+  document.getElementById('track-view').classList.add('hidden');
+
   document.getElementById('login-view').classList.add('hidden');
   document.getElementById('public-view').classList.add('hidden');
   document.getElementById('sign-in-staff').classList.add('hidden');
@@ -795,7 +808,7 @@ async function saveRequestManagementChanges() {
   let updatedResolutionHours = req.resolutionHours;
 
   if (req.status !== nextStatus) {
-    changes.push(`Status changed from "${req.status}" to "${nextStatus}".`);
+    changes.push(`Status updated from "${req.status}" to "${nextStatus}".`);
     if (isCompletedStatus(nextStatus) && typeof updatedResolutionHours !== 'number') {
       updatedResolutionHours = 8.0;
     }
@@ -968,7 +981,10 @@ Object.assign(window, {
   promptDeleteRequest,
   cancelDeleteRequest,
   confirmDeleteRequest,
-  saveRequestManagementChanges
+  saveRequestManagementChanges,
+  openTrackView,
+  trackCurrentConfirmationRequest,
+  handleTrackRequestSubmit
 });
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -987,4 +1003,107 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+
+/* =========================================================================
+   PUBLIC REQUEST TRACKING
+   ========================================================================= */
+function openTrackView(prefillTrackingId = '') {
+  if (!googleUser) {
+    openLoginView();
+    return;
+  }
+
+  document.getElementById('login-view').classList.add('hidden');
+  document.getElementById('public-view').classList.add('hidden');
+  document.getElementById('staff-gate-view').classList.add('hidden');
+  document.getElementById('staff-portal-view').classList.add('hidden');
+  document.getElementById('track-view').classList.remove('hidden');
+
+  document.getElementById('btn-header-track').classList.add('hidden');
+  document.getElementById('btn-header-public').classList.remove('hidden');
+  document.getElementById('btn-header-staff').classList.remove('hidden');
+  document.getElementById('header-context-label').textContent = 'Track Service Request Status';
+  closeManageModal();
+
+  if (prefillTrackingId) {
+    document.getElementById('track-id-input').value = prefillTrackingId;
+    lookupAndRenderTrackedRequest(prefillTrackingId);
+  }
+}
+
+function trackCurrentConfirmationRequest() {
+  const trackingId = document.getElementById('confirmation-tracking-id').textContent.trim();
+  openTrackView(trackingId);
+}
+
+function handleTrackRequestSubmit(event) {
+  event.preventDefault();
+  const inputVal = document.getElementById('track-id-input').value.trim();
+  const errEl = document.getElementById('err-track-id');
+
+  if (!inputVal) {
+    errEl.classList.remove('hidden');
+    return;
+  }
+  errEl.classList.add('hidden');
+  lookupAndRenderTrackedRequest(inputVal);
+}
+
+function lookupAndRenderTrackedRequest(rawQuery) {
+  const cleaned = rawQuery.trim().toUpperCase();
+  // Allow searching by "#CSR-000001", "CSR-000001", or just "1"
+  const numericOnly = cleaned.replace(/^#?CSR-0*/, '');
+
+  const match = requestsData.find((req) => {
+    const reqTracking = String(req.trackingId || '').toUpperCase();
+    return (
+      reqTracking === cleaned ||
+      reqTracking === `#${cleaned}` ||
+      String(req.id) === numericOnly
+    );
+  });
+
+  const notFoundEl = document.getElementById('track-not-found');
+  const resultContainer = document.getElementById('track-result-container');
+
+  if (!match) {
+    trackedRequestId = null;
+    resultContainer.classList.add('hidden');
+    notFoundEl.classList.remove('hidden');
+    return;
+  }
+
+  trackedRequestId = match.id;
+  notFoundEl.classList.add('hidden');
+  resultContainer.classList.remove('hidden');
+
+  document.getElementById('track-res-id').textContent = match.trackingId;
+  document.getElementById('track-res-title').textContent = `${match.category} — ${match.area}`;
+
+  const statusBadge = document.getElementById('track-res-status');
+  statusBadge.textContent = match.status;
+  statusBadge.className = `badge ${getStatusBadgeClass(match.status)}`;
+
+  document.getElementById('track-res-details').innerHTML = `
+    <div><strong>Location:</strong> ${escapeHtml(match.location)}</div>
+    <div><strong>Assigned Team:</strong> ${escapeHtml(match.assignedTeam || 'Unassigned')}</div>
+    <div><strong>Priority:</strong> ${escapeHtml(match.priority || 'Medium')}</div>
+    <div><strong>Target Due Date:</strong> ${escapeHtml(match.dueDate || 'Pending assignment')}</div>
+    <div style="margin-top: 4px; color: var(--text-primary);"><strong>Description:</strong> ${escapeHtml(match.description)}</div>
+  `;
+
+  const historyEl = document.getElementById('track-res-history');
+  const entries = Array.isArray(match.history) ? match.history : [];
+  if (entries.length === 0) {
+    historyEl.innerHTML = `<div style="font-size:13px; color:var(--text-muted);">No updates recorded yet.</div>`;
+  } else {
+    historyEl.innerHTML = entries.map((entry) => `
+      <div class="history-item">
+        <span class="history-timestamp">${escapeHtml(entry.timestamp)}</span>
+        <div>${escapeHtml(entry.note)}</div>
+      </div>
+    `).join('');
+  }
+}
 

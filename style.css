@@ -2,17 +2,17 @@
        1. DESIGN TOKENS & RESET
        ========================================================================= */
     :root {
-      --bg-page: #f8fafc;
+      --bg-page: #fcf8f8;
       --bg-surface: #ffffff;
       --bg-subtle: #f1f5f9;
       --text-primary: #0f172a;
       --text-secondary: #475569;
       --text-muted: #64748b;
-      --border-color: #e2e8f0;
-      --border-strong: #cbd5e1;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --primary-soft: #eff6ff;
+      --border-color: #f0e2e2;
+      --border-strong: #e1cbcb;
+      --primary: #a70606;
+      --primary-hover: #550000;
+      --primary-soft: #ffefef;
       --success: #059669;
       --success-soft: #d1fae5;
       --warning: #d97706;
@@ -999,7 +999,7 @@
       width: 52px;
       height: 52px;
       border-radius: 14px;
-      background: var(--primary-color, #2563eb);
+      background: var(--primary);
       color: #ffffff;
       font-weight: 800;
       font-size: 16px;
@@ -1088,3 +1088,42 @@
       text-align: left;
       line-height: 1.45;
     }
+
+    /* =========================================================================
+   11. PUBLIC REQUEST TRACKER VIEW
+   ========================================================================= */
+.track-search-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.track-search-row input {
+  flex: 1;
+}
+
+.track-empty-box {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background-color: var(--danger-soft);
+  border: 1px solid #fca5a5;
+  color: #7f1d1d;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.track-result-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+@media (max-width: 600px) {
+  .track-search-row {
+    flex-direction: column;
+  }
+}

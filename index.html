@@ -6,10 +6,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Customer Service Request</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
 
   <!-- Google Identity Services SDK -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
+
 <body>
   <!-- Top Navigation Header -->
   <header class="site-header">
@@ -580,8 +582,9 @@
 
   <script type="module" src="script.js"></script>
   <script>
+    
   if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
+  window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js");
     });
   }

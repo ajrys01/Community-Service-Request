@@ -87,7 +87,7 @@ const AREAS_LIST = [
   'Tumbar',
   'Wawa'
 ];
-;
+
 const CATEGORIES_LIST = [
   'Streetlight',
   'Fallen Tree',

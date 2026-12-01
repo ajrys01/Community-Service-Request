@@ -8,10 +8,10 @@
       --text-primary: #0f172a;
       --text-secondary: #475569;
       --text-muted: #64748b;
-      --border-color: #f0e2e2;
-      --border-strong: #e1cbcb;
-      --primary: #a70606;
-      --primary-hover: #550000;
+      --border-color: #e2ebf0;
+      --border-strong: #cbd3e1;
+      --primary: #0655cc;
+      --primary-hover: #001b55;
       --primary-soft: #ffefef;
       --success: #059669;
       --success-soft: #d1fae5;
@@ -20,7 +20,7 @@
       --danger: #dc2626;
       --danger-hover: #b91c1c;
       --danger-soft: #fee2e2;
-      --info: #0284c7;
+      --info: #c70202;
       --info-soft: #e0f2fe;
       --radius-sm: 8px;
       --radius-md: 12px;

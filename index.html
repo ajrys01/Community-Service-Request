@@ -25,23 +25,27 @@
         </button>
       </div>
 
-      <div class="header-controls hidden" id="header-auth-controls">
+    <div class="header-controls hidden" id="header-auth-controls">
         <div class="user-profile-pill" id="header-user-pill">
           <img id="header-user-avatar" class="user-avatar hidden" alt="User avatar" />
           <span id="header-user-initials" class="user-avatar">U</span>
           <span id="header-user-name">User</span>
         </div>
 
+        <button type="button" class="btn btn-outline btn-sm" id="btn-header-track" onclick="openTrackView()">
+          Track Request
+        </button>
         <button type="button" class="btn btn-outline btn-sm" id="btn-header-staff" onclick="openStaffPortalView()">
-          Staff / Admin Portal
+          Admin
         </button>
         <button type="button" class="btn btn-secondary btn-sm hidden" id="btn-header-public" onclick="openPublicView()">
-          Back to Public Form
+          Public Form
         </button>
         <button type="button" class="btn btn-outline btn-sm" onclick="handleGoogleSignOut()">
           Sign Out
         </button>
-      </div>
+    </div>
+
     </div>
   </header>
 
@@ -105,7 +109,7 @@
 
             <div class="form-field">
               <label for="reporter-contact">Contact Info (email or phone) *</label>
-              <input type="text" id="reporter-contact" name="reporterContact" placeholder="e.g., jordan@example.com or 555-0148" required />
+              <input type="text" id="reporter-contact" name="reporterContact" placeholder="e.g., juandelacruz@gmail.com or 09XXXXXXXXX" required />
               <span class="field-error hidden" id="err-reporter-contact">Please provide an email or phone number.</span>
             </div>
           </div>
@@ -167,7 +171,7 @@
 
           <div class="form-field">
             <label for="issue-location">Location / Landmark *</label>
-            <input type="text" id="issue-location" name="location" placeholder="e.g., Maple St & 2nd Ave near Town Plaza" required />
+            <input type="text" id="issue-location" name="location" placeholder="e.g., Near Town Plaza" required />
             <span class="field-error hidden" id="err-issue-location">Please enter a street location or landmark.</span>
           </div>
 
@@ -189,9 +193,69 @@
           Thank you for reporting this issue. Save your tracking ID below for reference.
         </p>
         <div class="tracking-pill" id="confirmation-tracking-id">#CSR-000001</div>
-        <div class="confirmation-summary" id="confirmation-summary"></div>
-        <button type="button" class="btn btn-primary" style="margin-top: 6px;" onclick="resetCitizenFormView()">
-          Submit Another Issue
+                <div class="confirmation-summary" id="confirmation-summary"></div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px;">
+          <button type="button" class="btn btn-secondary" onclick="trackCurrentConfirmationRequest()">
+            Track Status
+          </button>
+          <button type="button" class="btn btn-primary" onclick="resetCitizenFormView()">
+            Submit Another Issue
+          </button>
+        </div>
+
+    </section>
+    <!-- =====================================================================
+         VIEW 1B: PUBLIC REQUEST TRACKER
+         ===================================================================== -->
+    <section id="track-view" class="citizen-shell hidden" aria-label="Track Service Request">
+      <div class="citizen-intro">
+        <h2>Track Your Service Request</h2>
+        <p>Enter your tracking ID (e.g., #CSR-000001 or 1) to check live status updates and crew progress.</p>
+      </div>
+
+      <div class="card">
+        <form id="track-request-form" onsubmit="handleTrackRequestSubmit(event)" novalidate>
+          <div class="form-field" style="margin-bottom: 12px;">
+            <label for="track-id-input">Tracking ID *</label>
+            <div class="track-search-row">
+              <input
+                type="text"
+                id="track-id-input"
+                placeholder="e.g., #CSR-000001"
+                autocomplete="off"
+                required
+              />
+              <button type="submit" class="btn btn-primary">Track Request</button>
+            </div>
+            <span class="field-error hidden" id="err-track-id">Please enter a valid tracking ID.</span>
+          </div>
+        </form>
+
+        <!-- Not Found State -->
+        <div id="track-not-found" class="track-empty-box hidden" role="alert">
+          No service request found with that tracking ID. Double-check the ID and try again.
+        </div>
+
+        <!-- Result Card -->
+        <div id="track-result-container" class="hidden" style="margin-top: 20px;">
+          <div class="track-result-header">
+            <div>
+              <span class="tracking-code" id="track-res-id">#CSR-000001</span>
+              <h3 id="track-res-title" style="font-size: 17px; margin-top: 2px;">Issue Title</h3>
+            </div>
+            <span class="badge st-pending" id="track-res-status">Pending</span>
+          </div>
+
+          <div class="request-detail-box" id="track-res-details" style="margin: 14px 0;"></div>
+
+          <div class="history-section-title">Progress &amp; Status History</div>
+          <div class="history-list" id="track-res-history"></div>
+        </div>
+      </div>
+
+      <div style="text-align: center;">
+        <button type="button" class="btn btn-outline" onclick="openPublicView()">
+          &larr; Back to Report Form
         </button>
       </div>
     </section>
@@ -308,11 +372,38 @@
 
             <select id="filter-area" onchange="renderQueueList()">
               <option value="ALL">All Areas / Zones</option>
-              <option value="North Zone">North Zone</option>
-              <option value="South Zone">South Zone</option>
-              <option value="East District">East District</option>
-              <option value="West District">West District</option>
-              <option value="Central Hub">Central Hub</option>
+              <option value="Aliwekwek">Aliwekwek</option>
+          <option value="Baay">Baay</option>
+          <option value="Balangobong">Balangobong</option>
+          <option value="Balococ">Balococ</option>
+          <option value="Bantayan">Bantayan</option>
+          <option value="Basing">Basing</option>
+          <option value="Capandanan">Capandanan</option>
+          <option value="Domalandan Center">Domalandan Center</option>
+          <option value="Domalandan East">Domalandan East</option>
+          <option value="Domalandan West">Domalandan West</option>
+          <option value="Dorongan">Dorongan</option>
+          <option value="Dulag">Dulag</option>
+          <option value="Estanza">Estanza</option>
+          <option value="Lasip">Lasip</option>
+          <option value="Libsong East">Libsong East</option>
+          <option value="Libsong West">Libsong West</option>
+          <option value="Malawa">Malawa</option>
+          <option value="Malimpuec">Malimpuec</option>
+          <option value="Maniboc">Maniboc</option>
+          <option value="Matalava">Matalava</option>
+          <option value="Naguelguel">Naguelguel</option>
+          <option value="Namolan">Namolan</option>
+          <option value="Pangapisan North">Pangapisan North</option>
+          <option value="Pangapisan Sur">Pangapisan Sur</option>
+          <option value="Poblacion">Poblacion</option>
+          <option value="Quibaol">Quibaol</option>
+          <option value="Rosario">Rosario</option>
+          <option value="Sabangan">Sabangan</option>
+          <option value="Talogtog">Talogtog</option>
+          <option value="Tonton">Tonton</option>
+          <option value="Tumbar">Tumbar</option>
+          <option value="Wawa">Wawa</option>
             </select>
           </div>
         </div>

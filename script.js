@@ -32,9 +32,6 @@ const firebaseConfig = {
   measurementId: "G-EXWCXZT2KG"
 };
 
-
-
-
 const app = initializeApp(firebaseConfig);
 const analytics = getAnalytics(app);
 const auth = getAuth(app);
@@ -150,7 +147,6 @@ async function uploadImageToSupabase(file, trackingId) {
   const compressedBlob = await compressImageFileToBlob(file);
   const safeId = String(trackingId || 'req').replace(/[^a-zA-Z0-9_-]/g, '');
   const filePath = `public/requests/${safeId}-${Date.now()}.jpg`;
-
 
   const { error: uploadError } = await supabase.storage
     .from(SUPABASE_BUCKET)
@@ -773,7 +769,7 @@ function renderQueueList() {
           <div style="font-weight:700; color:var(--text-primary);">${escapeHtml(req.location)}</div>
           <div style="font-size:13px; color:var(--text-secondary); margin-top:2px;">${escapeHtml(req.description)}</div>
           <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${escapeHtml(req.reporterName)} &bull; ${escapeHtml(req.contactInfo)}</div>
-          ${photoUrl ? `<img src="${escapeHtml(photoUrl)}" alt="Uploaded request photo" style="width:64px; height:64px; object-fit:cover; border-radius:6px; margin-top:6px; border:1px solid #cbd5e1;" />` : ''}
+          ${photoUrl ? `<img src="${escapeHtml(photoUrl)}" alt="Uploaded request photo" style="width:auto; height:auto; max-width:100%; max-height:110px; object-fit:contain; border-radius:6px; margin-top:6px; border:1px solid #cbd5e1;" />` : ''}
         </td>
         <td>
           <div style="font-weight:600;">${escapeHtml(req.category)}</div>
@@ -800,7 +796,7 @@ function renderQueueList() {
         </div>
         <div class="mobile-card-title">${escapeHtml(req.location)} (${escapeHtml(req.area)})</div>
         <div class="mobile-card-desc">${escapeHtml(req.description)}</div>
-        ${photoUrl ? `<img src="${escapeHtml(photoUrl)}" alt="Uploaded request photo" style="width:100%; max-height:180px; object-fit:cover; border-radius:8px; border:1px solid #cbd5e1;" />` : ''}
+        ${photoUrl ? `<img src="${escapeHtml(photoUrl)}" alt="Uploaded request photo" style="width:auto; height:auto; max-width:100%; max-height:110px; object-fit:contain; border-radius:8px; margin-top:6px; border:1px solid #cbd5e1;" />` : ''}
         <div class="mobile-card-meta">
           <div>
             <span class="meta-label">Assigned Team</span>
@@ -1154,6 +1150,25 @@ function lookupAndRenderTrackedRequest(rawQuery) {
     <div><strong>Target Due Date:</strong> ${escapeHtml(match.dueDate || 'Pending assignment')}</div>
     <div style="margin-top: 4px; color: var(--text-primary);"><strong>Description:</strong> ${escapeHtml(match.description)}</div>
   `;
+
+  const photoUrl = getRequestPhotoUrl(match);
+  const photoSection = document.getElementById('track-photo-section');
+  const photoImg = document.getElementById('track-photo-img');
+  const photoMissing = document.getElementById('track-photo-missing');
+
+  if (photoSection && photoImg) {
+    if (photoUrl) {
+      photoImg.src = photoUrl;
+      photoImg.classList.remove('hidden');
+      if (photoMissing) photoMissing.classList.add('hidden');
+      photoSection.classList.remove('hidden');
+    } else {
+      photoImg.removeAttribute('src');
+      photoImg.classList.add('hidden');
+      if (photoMissing) photoMissing.classList.add('hidden');
+      photoSection.classList.add('hidden');
+    }
+  }
 
   const historyEl = document.getElementById('track-res-history');
   const entries = Array.isArray(match.history) ? match.history : [];

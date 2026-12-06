@@ -26,10 +26,8 @@
           Admin Portal
         </button>
       </div>
-      
 
-    <div class="header-controls hidden" id="header-auth-controls">
-        
+      <div class="header-controls hidden" id="header-auth-controls">
         <div class="user-profile-pill" id="header-user-pill">
           <img id="header-user-avatar" class="user-avatar hidden" alt="User avatar" />
           <span id="header-user-initials" class="user-avatar">U</span>
@@ -37,23 +35,20 @@
         </div>
 
         <div id="controlh">
-
-        <button type="button" class="btn btn-outline btn-sm" id="btn-header-track" onclick="openTrackView()">
-          Track Request
-        </button>
-        <button type="button" class="btn btn-outline btn-sm" id="btn-header-staff" onclick="openStaffPortalView()">
-          Admin
-        </button>
-        <button type="button" class="btn btn-secondary btn-sm hidden" id="btn-header-public" onclick="openPublicView()">
-          Form
-        </button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="handleGoogleSignOut()">
-          Sign Out
-        </button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-header-track" onclick="openTrackView()">
+            Track Request
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-header-staff" onclick="openStaffPortalView()">
+            Admin
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm hidden" id="btn-header-public" onclick="openPublicView()">
+            Form
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="handleGoogleSignOut()">
+            Sign Out
+          </button>
         </div>
-        
-    </div>
-
+      </div>
     </div>
   </header>
 
@@ -89,8 +84,6 @@
               </svg>
               <span>Continue with Google</span>
             </button>
-
-
           </div>
         </div>
       </div>
@@ -123,59 +116,59 @@
           </div>
 
           <div class="form-grid-2 form-row-spaced">
-      <div class="form-field">
-        <label for="issue-area">Area / Zone *</label>
-        <select id="issue-area" name="area" required>
-          <option value="">Select Area / Zone</option>
-          <option value="Aliwekwek">Aliwekwek</option>
-          <option value="Baay">Baay</option>
-          <option value="Balangobong">Balangobong</option>
-          <option value="Balococ">Balococ</option>
-          <option value="Bantayan">Bantayan</option>
-          <option value="Basing">Basing</option>
-          <option value="Capandanan">Capandanan</option>
-          <option value="Domalandan Center">Domalandan Center</option>
-          <option value="Domalandan East">Domalandan East</option>
-          <option value="Domalandan West">Domalandan West</option>
-          <option value="Dorongan">Dorongan</option>
-          <option value="Dulag">Dulag</option>
-          <option value="Estanza">Estanza</option>
-          <option value="Lasip">Lasip</option>
-          <option value="Libsong East">Libsong East</option>
-          <option value="Libsong West">Libsong West</option>
-          <option value="Malawa">Malawa</option>
-          <option value="Malimpuec">Malimpuec</option>
-          <option value="Maniboc">Maniboc</option>
-          <option value="Matalava">Matalava</option>
-          <option value="Naguelguel">Naguelguel</option>
-          <option value="Namolan">Namolan</option>
-          <option value="Pangapisan North">Pangapisan North</option>
-          <option value="Pangapisan Sur">Pangapisan Sur</option>
-          <option value="Poblacion">Poblacion</option>
-          <option value="Quibaol">Quibaol</option>
-          <option value="Rosario">Rosario</option>
-          <option value="Sabangan">Sabangan</option>
-          <option value="Talogtog">Talogtog</option>
-          <option value="Tonton">Tonton</option>
-          <option value="Tumbar">Tumbar</option>
-          <option value="Wawa">Wawa</option>
-        </select>
-        <span class="field-error hidden" id="err-issue-area">Please select an area or zone.</span>
-      </div>
+            <div class="form-field">
+              <label for="issue-area">Area / Zone *</label>
+              <select id="issue-area" name="area" required>
+                <option value="">Select Area / Zone</option>
+                <option value="Aliwekwek">Aliwekwek</option>
+                <option value="Baay">Baay</option>
+                <option value="Balangobong">Balangobong</option>
+                <option value="Balococ">Balococ</option>
+                <option value="Bantayan">Bantayan</option>
+                <option value="Basing">Basing</option>
+                <option value="Capandanan">Capandanan</option>
+                <option value="Domalandan Center">Domalandan Center</option>
+                <option value="Domalandan East">Domalandan East</option>
+                <option value="Domalandan West">Domalandan West</option>
+                <option value="Dorongan">Dorongan</option>
+                <option value="Dulag">Dulag</option>
+                <option value="Estanza">Estanza</option>
+                <option value="Lasip">Lasip</option>
+                <option value="Libsong East">Libsong East</option>
+                <option value="Libsong West">Libsong West</option>
+                <option value="Malawa">Malawa</option>
+                <option value="Malimpuec">Malimpuec</option>
+                <option value="Maniboc">Maniboc</option>
+                <option value="Matalava">Matalava</option>
+                <option value="Naguelguel">Naguelguel</option>
+                <option value="Namolan">Namolan</option>
+                <option value="Pangapisan North">Pangapisan North</option>
+                <option value="Pangapisan Sur">Pangapisan Sur</option>
+                <option value="Poblacion">Poblacion</option>
+                <option value="Quibaol">Quibaol</option>
+                <option value="Rosario">Rosario</option>
+                <option value="Sabangan">Sabangan</option>
+                <option value="Talogtog">Talogtog</option>
+                <option value="Tonton">Tonton</option>
+                <option value="Tumbar">Tumbar</option>
+                <option value="Wawa">Wawa</option>
+              </select>
+              <span class="field-error hidden" id="err-issue-area">Please select an area or zone.</span>
+            </div>
 
-      <div class="form-field">
-        <label for="issue-category">Category *</label>
-        <select id="issue-category" name="category" required>
-          <option value="">Select Category</option>
-          <option value="Streetlight">Streetlight</option>
-          <option value="Fallen Tree">Fallen Tree</option>
-          <option value="Water & Drainage">Water &amp; Drainage</option>
-          <option value="Garbage & Sanitation">Garbage &amp; Sanitation</option>
-          <option value="Electrical">Electrical/Wiring Hazard</option>
-        </select>
-        <span class="field-error hidden" id="err-issue-category">Please choose a category.</span>
-      </div>
-    </div>
+            <div class="form-field">
+              <label for="issue-category">Category *</label>
+              <select id="issue-category" name="category" required>
+                <option value="">Select Category</option>
+                <option value="Streetlight">Streetlight</option>
+                <option value="Fallen Tree">Fallen Tree</option>
+                <option value="Water & Drainage">Water &amp; Drainage</option>
+                <option value="Garbage & Sanitation">Garbage &amp; Sanitation</option>
+                <option value="Electrical">Electrical/Wiring Hazard</option>
+              </select>
+              <span class="field-error hidden" id="err-issue-category">Please choose a category.</span>
+            </div>
+          </div>
 
           <div class="form-field">
             <label for="issue-location">Location / Landmark *</label>
@@ -188,30 +181,30 @@
             <textarea id="issue-description" name="description" placeholder="Describe the issue clearly so our team can prepare the right tools and crew..." required></textarea>
             <span class="field-error hidden" id="err-issue-description">Please describe the issue.</span>
           </div>
-        <div class="form-field">
-          <label for="issue-photo">Photo Evidence (Optional)</label>
-          <input
-            type="file"
-            id="issue-photo"
-            name="photo"
-            accept="image/*"
-            onchange="handleCitizenPhotoChange(event)"
-          />
-          <span class="field-error hidden" id="err-issue-photo">Please choose a valid image file (max 5 MB).</span>
-          <div id="citizen-photo-preview-wrap" class="photo-preview-wrap hidden">
-            <img id="citizen-photo-preview" class="photo-preview-img" alt="Selected issue preview" />
-            <button type="button" class="btn btn-outline btn-sm" onclick="clearCitizenPhotoInput()">
-              Remove Photo
-            </button>
-          </div>
-        </div>
 
+          <div class="form-field">
+            <label for="issue-photo">Photo Evidence (Optional)</label>
+            <input
+              type="file"
+              id="issue-photo"
+              name="photo"
+              accept="image/*"
+              onchange="handleCitizenPhotoChange(event)"
+            />
+            <span class="field-error hidden" id="err-issue-photo">Please choose a valid image file (max 5 MB).</span>
+            <div id="citizen-photo-preview-wrap" class="photo-preview-wrap hidden">
+              <img id="citizen-photo-preview" class="photo-preview-img" alt="Selected issue preview" />
+              <button type="button" class="btn btn-outline btn-sm" onclick="clearCitizenPhotoInput()">
+                Remove Photo
+              </button>
+            </div>
+          </div>
 
           <button type="submit" class="btn btn-primary btn-full">Submit Request</button>
         </form>
       </div>
 
-            <!-- Confirmation Card Shown After Submitting -->
+      <!-- Confirmation Card Shown After Submitting -->
       <div class="card confirmation-card hidden" id="citizen-confirmation-card" aria-live="polite">
         <div class="check-circle" aria-hidden="true">&#10003;</div>
         <h3>Service Request Submitted</h3>
@@ -275,6 +268,14 @@
 
           <div class="request-detail-box" id="track-res-details" style="margin: 14px 0;"></div>
 
+          <div id="track-photo-section" class="modal-photo-box hidden" style="margin-bottom: 14px;">
+            <div class="history-section-title" style="margin-bottom: 6px;">Attached Photo</div>
+            <img id="track-photo-img" class="modal-photo-img" alt="Attached service request photo" />
+            <p id="track-photo-missing" class="photo-missing-note hidden">
+              No photo attached to this request.
+            </p>
+          </div>
+
           <div class="history-section-title">Progress &amp; Status History</div>
           <div class="history-list" id="track-res-history"></div>
         </div>
@@ -287,9 +288,9 @@
       </div>
     </section>
 
-<!-- =====================================================================
+    <!-- =====================================================================
          VIEW 2: STAFF ACCESS GATE
- ===================================================================== -->
+         ===================================================================== -->
     <section id="staff-gate-view" class="staff-gate-shell hidden" aria-label="Staff Portal Access">
       <div class="card">
         <div class="card-header-row">
@@ -400,37 +401,37 @@
             <select id="filter-area" onchange="renderQueueList()">
               <option value="ALL">All Areas / Zones</option>
               <option value="Aliwekwek">Aliwekwek</option>
-          <option value="Baay">Baay</option>
-          <option value="Balangobong">Balangobong</option>
-          <option value="Balococ">Balococ</option>
-          <option value="Bantayan">Bantayan</option>
-          <option value="Basing">Basing</option>
-          <option value="Capandanan">Capandanan</option>
-          <option value="Domalandan Center">Domalandan Center</option>
-          <option value="Domalandan East">Domalandan East</option>
-          <option value="Domalandan West">Domalandan West</option>
-          <option value="Dorongan">Dorongan</option>
-          <option value="Dulag">Dulag</option>
-          <option value="Estanza">Estanza</option>
-          <option value="Lasip">Lasip</option>
-          <option value="Libsong East">Libsong East</option>
-          <option value="Libsong West">Libsong West</option>
-          <option value="Malawa">Malawa</option>
-          <option value="Malimpuec">Malimpuec</option>
-          <option value="Maniboc">Maniboc</option>
-          <option value="Matalava">Matalava</option>
-          <option value="Naguelguel">Naguelguel</option>
-          <option value="Namolan">Namolan</option>
-          <option value="Pangapisan North">Pangapisan North</option>
-          <option value="Pangapisan Sur">Pangapisan Sur</option>
-          <option value="Poblacion">Poblacion</option>
-          <option value="Quibaol">Quibaol</option>
-          <option value="Rosario">Rosario</option>
-          <option value="Sabangan">Sabangan</option>
-          <option value="Talogtog">Talogtog</option>
-          <option value="Tonton">Tonton</option>
-          <option value="Tumbar">Tumbar</option>
-          <option value="Wawa">Wawa</option>
+              <option value="Baay">Baay</option>
+              <option value="Balangobong">Balangobong</option>
+              <option value="Balococ">Balococ</option>
+              <option value="Bantayan">Bantayan</option>
+              <option value="Basing">Basing</option>
+              <option value="Capandanan">Capandanan</option>
+              <option value="Domalandan Center">Domalandan Center</option>
+              <option value="Domalandan East">Domalandan East</option>
+              <option value="Domalandan West">Domalandan West</option>
+              <option value="Dorongan">Dorongan</option>
+              <option value="Dulag">Dulag</option>
+              <option value="Estanza">Estanza</option>
+              <option value="Lasip">Lasip</option>
+              <option value="Libsong East">Libsong East</option>
+              <option value="Libsong West">Libsong West</option>
+              <option value="Malawa">Malawa</option>
+              <option value="Malimpuec">Malimpuec</option>
+              <option value="Maniboc">Maniboc</option>
+              <option value="Matalava">Matalava</option>
+              <option value="Naguelguel">Naguelguel</option>
+              <option value="Namolan">Namolan</option>
+              <option value="Pangapisan North">Pangapisan North</option>
+              <option value="Pangapisan Sur">Pangapisan Sur</option>
+              <option value="Poblacion">Poblacion</option>
+              <option value="Quibaol">Quibaol</option>
+              <option value="Rosario">Rosario</option>
+              <option value="Sabangan">Sabangan</option>
+              <option value="Talogtog">Talogtog</option>
+              <option value="Tonton">Tonton</option>
+              <option value="Tumbar">Tumbar</option>
+              <option value="Wawa">Wawa</option>
             </select>
           </div>
         </div>
@@ -526,14 +527,12 @@
       <div class="modal-body">
         <div class="request-detail-box" id="modal-request-summary"></div>
         <div id="modal-photo-section" class="modal-photo-box hidden">
-  <div class="history-section-title" style="margin-bottom: 6px;">Attached Photo</div>
-  <img id="modal-photo-img" class="modal-photo-img" alt="Uploaded service request photo" />
-  <p id="modal-photo-missing" class="photo-missing-note hidden">
-    No photo attached to this request.
-  </p>
-</div>
-
-
+          <div class="history-section-title" style="margin-bottom: 6px;">Attached Photo</div>
+          <img id="modal-photo-img" class="modal-photo-img" alt="Uploaded service request photo" />
+          <p id="modal-photo-missing" class="photo-missing-note hidden">
+            No photo attached to this request.
+          </p>
+        </div>
 
         <div class="form-grid-2">
           <div class="form-field">
@@ -615,12 +614,11 @@
 
   <script type="module" src="script.js"></script>
   <script>
-    
-  if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js");
-    });
-  }
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js");
+      });
+    }
   </script>
 </body>
 </html>

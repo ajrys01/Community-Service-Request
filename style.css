@@ -909,6 +909,10 @@
     }
 
     @media (max-width: 768px) {
+      #hcontrols{
+        display: flex;
+        gap: 5px;
+      }
       .header-container {
         padding: 12px 16px;
       }

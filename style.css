@@ -899,7 +899,7 @@
       flex-wrap: wrap;
     }
 
-    /* =========================================================================
+    /* ========================================================================
        10. RESPONSIVE BREAKPOINTS (MOBILE & TABLET)
        ========================================================================= */
     @media (max-width: 900px) {
@@ -909,11 +909,16 @@
     }
 
     @media (max-width: 768px) {
-      
+
+      #controlh{
+        margin-top: 5px;
+      }
       .header-container {
         padding: 12px 16px;
       }
-
+      .header-controls{
+        display:block;
+      }
       .main-content {
         padding: 18px 14px 32px;
       }

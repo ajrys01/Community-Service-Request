@@ -187,12 +187,30 @@
             <textarea id="issue-description" name="description" placeholder="Describe the issue clearly so our team can prepare the right tools and crew..." required></textarea>
             <span class="field-error hidden" id="err-issue-description">Please describe the issue.</span>
           </div>
+        <div class="form-field">
+          <label for="issue-photo">Photo Evidence (Optional)</label>
+          <input
+            type="file"
+            id="issue-photo"
+            name="photo"
+            accept="image/*"
+            onchange="handleCitizenPhotoChange(event)"
+          />
+          <span class="field-error hidden" id="err-issue-photo">Please choose a valid image file (max 5 MB).</span>
+          <div id="citizen-photo-preview-wrap" class="photo-preview-wrap hidden">
+            <img id="citizen-photo-preview" class="photo-preview-img" alt="Selected issue preview" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearCitizenPhotoInput()">
+              Remove Photo
+            </button>
+          </div>
+        </div>
+
 
           <button type="submit" class="btn btn-primary btn-full">Submit Request</button>
         </form>
       </div>
 
-      <!-- Confirmation Card Shown After Submitting -->
+            <!-- Confirmation Card Shown After Submitting -->
       <div class="card confirmation-card hidden" id="citizen-confirmation-card" aria-live="polite">
         <div class="check-circle" aria-hidden="true">&#10003;</div>
         <h3>Service Request Submitted</h3>
@@ -200,7 +218,7 @@
           Thank you for reporting this issue. Save your tracking ID below for reference.
         </p>
         <div class="tracking-pill" id="confirmation-tracking-id">#CSR-000001</div>
-                <div class="confirmation-summary" id="confirmation-summary"></div>
+        <div class="confirmation-summary" id="confirmation-summary"></div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px;">
           <button type="button" class="btn btn-secondary" onclick="trackCurrentConfirmationRequest()">
             Track Status
@@ -209,8 +227,9 @@
             Submit Another Issue
           </button>
         </div>
-
+      </div>
     </section>
+
     <!-- =====================================================================
          VIEW 1B: PUBLIC REQUEST TRACKER
          ===================================================================== -->
@@ -505,6 +524,15 @@
 
       <div class="modal-body">
         <div class="request-detail-box" id="modal-request-summary"></div>
+        <div id="modal-photo-section" class="modal-photo-box hidden">
+  <div class="history-section-title" style="margin-bottom: 6px;">Attached Photo</div>
+  <img id="modal-photo-img" class="modal-photo-img" alt="Uploaded service request photo" />
+  <p id="modal-photo-missing" class="photo-missing-note hidden">
+    No photo attached to this request.
+  </p>
+</div>
+
+
 
         <div class="form-grid-2">
           <div class="form-field">

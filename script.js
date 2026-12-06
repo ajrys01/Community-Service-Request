@@ -20,6 +20,7 @@ import {
   deleteDoc,
   updateDoc
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCCfjF0zFPdXZKnTvD-7MfZV45MEjL_mYk",
@@ -31,6 +32,9 @@ const firebaseConfig = {
   measurementId: "G-EXWCXZT2KG"
 };
 
+
+
+
 const app = initializeApp(firebaseConfig);
 const analytics = getAnalytics(app);
 const auth = getAuth(app);
@@ -38,54 +42,30 @@ const googleProvider = new GoogleAuthProvider();
 const db = getFirestore(app);
 const requestsCollection = collection(db, 'service_requests');
 
+// =========================================================================
+// SUPABASE STORAGE CONFIG (IMAGE UPLOADS ONLY)
+// =========================================================================
+const SUPABASE_URL = 'https://zpibxrxcjfrqegcbrrqh.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_bp0X3VJcv_6XL1J0qVOAZg_kHqLT8yP';
+const SUPABASE_BUCKET = 'Image';
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Replace with your Google Cloud OAuth 2.0 Client ID
 const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com';
-
-// Optional: Emails listed here automatically unlock the Staff/Admin Portal on sign-in
-const STAFF_EMAILS = [
-  // 'admin@example.com'
-];
-
-/* =========================================================================
-   APPLICATION STATE & CONSTANTS
-   ========================================================================= */
+const STAFF_EMAILS = [];
 const GOOGLE_USER_KEY = 'csr_google_user_v1';
 const DEFAULT_PIN = 'ADMIN2026';
 
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+let pendingPhotoFile = null;
+let pendingPhotoPreviewUrl = null;
+
 const AREAS_LIST = [
-  'Aliwekwek',
-  'Baay',
-  'Balangobong',
-  'Balococ',
-  'Bantayan',
-  'Basing',
-  'Capandanan',
-  'Domalandan Center',
-  'Domalandan East',
-  'Domalandan West',
-  'Dorongan',
-  'Dulag',
-  'Estanza',
-  'Lasip',
-  'Libsong East',
-  'Libsong West',
-  'Malawa',
-  'Malimpuec',
-  'Maniboc',
-  'Matalava',
-  'Naguelguel',
-  'Namolan',
-  'Pangapisan North',
-  'Pangapisan Sur',
-  'Poblacion',
-  'Quibaol',
-  'Rosario',
-  'Sabangan',
-  'Talogtog',
-  'Tonton',
-  'Tumbar',
-  'Wawa'
+  'Aliwekwek', 'Baay', 'Balangobong', 'Balococ', 'Bantayan', 'Basing',
+  'Capandanan', 'Domalandan Center', 'Domalandan East', 'Domalandan West',
+  'Dorongan', 'Dulag', 'Estanza', 'Lasip', 'Libsong East', 'Libsong West',
+  'Malawa', 'Malimpuec', 'Maniboc', 'Matalava', 'Naguelguel', 'Namolan',
+  'Pangapisan North', 'Pangapisan Sur', 'Poblacion', 'Quibaol', 'Rosario',
+  'Sabangan', 'Talogtog', 'Tonton', 'Tumbar', 'Wawa'
 ];
 
 const CATEGORIES_LIST = [
@@ -104,6 +84,7 @@ let editingRequestId = null;
 let toastTimeoutId = null;
 let unsubscribeFirestore = null;
 let trackedRequestId = null;
+let isInitialSnapshot = true;
 
 function relativeIsoDate(daysOffset) {
   const date = new Date();
@@ -121,12 +102,136 @@ function formatTrackingId(numericId) {
   return '#CSR-' + String(numericId).padStart(6, '0');
 }
 
+/* =========================================================================
+   SUPABASE PHOTO UPLOAD HELPERS
+   ========================================================================= */
+function compressImageFileToBlob(file, maxDimension = 1280, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDimension || height > maxDimension) {
+          if (width >= height) {
+            height = Math.round((height * maxDimension) / width);
+            width = maxDimension;
+          } else {
+            width = Math.round((width * maxDimension) / height);
+            height = maxDimension;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              reject(new Error('Failed to compress image'));
+              return;
+            }
+            resolve(blob);
+          },
+          'image/jpeg',
+          quality
+        );
+      };
+      img.onerror = () => reject(new Error('Invalid image content'));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error('File read failed'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadImageToSupabase(file, trackingId) {
+  const compressedBlob = await compressImageFileToBlob(file);
+  const safeId = String(trackingId || 'req').replace(/[^a-zA-Z0-9_-]/g, '');
+  const filePath = `public/requests/${safeId}-${Date.now()}.jpg`;
+
+
+  const { error: uploadError } = await supabase.storage
+    .from(SUPABASE_BUCKET)
+    .upload(filePath, compressedBlob, {
+      contentType: 'image/jpeg',
+      cacheControl: '3600',
+      upsert: false
+    });
+
+  if (uploadError) {
+    throw uploadError;
+  }
+
+  const { data } = supabase.storage
+    .from(SUPABASE_BUCKET)
+    .getPublicUrl(filePath);
+
+  return {
+    imageUrl: data.publicUrl,
+    imagePath: filePath
+  };
+}
+
+function getRequestPhotoUrl(req) {
+  return req && typeof req.imageUrl === 'string' && req.imageUrl.trim()
+    ? req.imageUrl.trim()
+    : null;
+}
+
+async function handleCitizenPhotoChange(event) {
+  const errEl = document.getElementById('err-issue-photo');
+  const previewWrap = document.getElementById('citizen-photo-preview-wrap');
+  const previewImg = document.getElementById('citizen-photo-preview');
+  const file = event.target.files && event.target.files[0];
+
+  errEl.classList.add('hidden');
+  pendingPhotoFile = null;
+
+  if (pendingPhotoPreviewUrl) {
+    URL.revokeObjectURL(pendingPhotoPreviewUrl);
+    pendingPhotoPreviewUrl = null;
+  }
+
+  if (!file) {
+    previewWrap.classList.add('hidden');
+    previewImg.removeAttribute('src');
+    return;
+  }
+
+  if (!file.type.startsWith('image/') || file.size > MAX_UPLOAD_BYTES) {
+    errEl.classList.remove('hidden');
+    event.target.value = '';
+    previewWrap.classList.add('hidden');
+    return;
+  }
+
+  pendingPhotoFile = file;
+  pendingPhotoPreviewUrl = URL.createObjectURL(file);
+  previewImg.src = pendingPhotoPreviewUrl;
+  previewWrap.classList.remove('hidden');
+}
+
+function clearCitizenPhotoInput() {
+  const input = document.getElementById('issue-photo');
+  const previewWrap = document.getElementById('citizen-photo-preview-wrap');
+  const previewImg = document.getElementById('citizen-photo-preview');
+  if (input) input.value = '';
+  pendingPhotoFile = null;
+  if (pendingPhotoPreviewUrl) {
+    URL.revokeObjectURL(pendingPhotoPreviewUrl);
+    pendingPhotoPreviewUrl = null;
+  }
+  if (previewImg) previewImg.removeAttribute('src');
+  if (previewWrap) previewWrap.classList.add('hidden');
+  const errEl = document.getElementById('err-issue-photo');
+  if (errEl) errEl.classList.add('hidden');
+}
 
 /* =========================================================================
    FIREBASE FIRESTORE REAL-TIME SYNC & CRUD
    ========================================================================= */
-let isInitialSnapshot = true;
-
 function playNotificationBeep() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -152,7 +257,6 @@ function notifyStaffOfNewRequest(req) {
   showToast(`New request ${req.trackingId}: ${req.category} in ${req.area}`);
   playNotificationBeep();
 }
-   
 
 function subscribeToRequests() {
   if (unsubscribeFirestore) unsubscribeFirestore();
@@ -181,10 +285,9 @@ function subscribeToRequests() {
     if (staffUnlocked) {
       refreshStaffPortal();
     }
-        if (trackedRequestId !== null && !document.getElementById('track-view').classList.contains('hidden')) {
+    if (trackedRequestId !== null && !document.getElementById('track-view').classList.contains('hidden')) {
       lookupAndRenderTrackedRequest(String(trackedRequestId));
     }
-
 
     if (addedRequests.length === 1) {
       notifyStaffOfNewRequest(addedRequests[0]);
@@ -200,7 +303,6 @@ function subscribeToRequests() {
     showToast('Error syncing with database. Check Firebase permissions.');
   });
 }
-
 
 async function seedFirestoreDatabase() {
   try {
@@ -222,12 +324,10 @@ async function resetSampleData() {
     const existingDocs = await getDocs(requestsCollection);
     const batch = writeBatch(db);
 
-    // Delete all current documents
     existingDocs.forEach((docSnap) => {
       batch.delete(docSnap.ref);
     });
 
-    // Re-add seed documents
     const seeds = getSeedRequests();
     seeds.forEach((req) => {
       const docRef = doc(db, 'service_requests', String(req.id));
@@ -242,9 +342,6 @@ async function resetSampleData() {
   }
 }
 
-/* =========================================================================
-   GOOGLE IDENTITY SERVICES (GIS) INITIALIZATION & HANDLERS
-   ========================================================================= */
 /* =========================================================================
    FIREBASE GOOGLE AUTHENTICATION HANDLERS
    ========================================================================= */
@@ -279,7 +376,7 @@ function signInWithDemoGoogle() {
     picture: ''
   });
   showToast('Signed in with demo account');
-} 
+}
 
 function applySignedInUI(profile) {
   googleUser = profile;
@@ -325,6 +422,7 @@ async function handleGoogleSignOut() {
     googleUser = null;
     staffUnlocked = false;
     document.getElementById('citizen-form').reset();
+    clearCitizenPhotoInput();
     openLoginView();
     showToast('Signed out.');
   } catch (err) {
@@ -332,7 +430,6 @@ async function handleGoogleSignOut() {
     showToast('Error signing out.');
   }
 }
-
 
 function prefillCitizenFormFromGoogle() {
   if (!googleUser) return;
@@ -352,7 +449,7 @@ function openLoginView() {
 }
 
 /* =========================================================================
-   VIEW SWITCHING (PUBLIC FORM <-> STAFF GATE <-> STAFF PORTAL)
+   VIEW SWITCHING
    ========================================================================= */
 function openPublicView() {
   if (!googleUser) {
@@ -366,8 +463,6 @@ function openPublicView() {
   document.getElementById('staff-portal-view').classList.add('hidden');
   document.getElementById('track-view').classList.add('hidden');
   document.getElementById('btn-header-track').classList.remove('hidden');
-
-
   document.getElementById('btn-header-staff').classList.remove('hidden');
   document.getElementById('btn-header-public').classList.add('hidden');
   document.getElementById('header-context-label').textContent = 'Citizen Issue Reporting & Community Support';
@@ -376,7 +471,6 @@ function openPublicView() {
 
 function openStaffPortalView() {
   document.getElementById('track-view').classList.add('hidden');
-
   document.getElementById('login-view').classList.add('hidden');
   document.getElementById('public-view').classList.add('hidden');
   document.getElementById('sign-in-staff').classList.add('hidden');
@@ -391,7 +485,6 @@ function openStaffPortalView() {
     document.getElementById('err-pin').classList.add('hidden');
   }
 }
-
 
 function fillDefaultPin() {
   document.getElementById('staff-pin-input').value = DEFAULT_PIN;
@@ -445,7 +538,7 @@ function switchStaffTab(tabName) {
 }
 
 /* =========================================================================
-   PUBLIC CITIZEN FORM HANDLING (WRITES TO FIRESTORE)
+   PUBLIC CITIZEN FORM HANDLING
    ========================================================================= */
 async function handleCitizenFormSubmit(event) {
   event.preventDefault();
@@ -489,31 +582,43 @@ async function handleCitizenFormSubmit(event) {
     ? Math.max(...requestsData.map((item) => Number(item.id) || 0)) + 1
     : 1;
   const trackingId = formatTrackingId(nextNumericId);
+  const fileToUpload = pendingPhotoFile;
 
-  const newRequest = {
-    id: nextNumericId,
-    trackingId,
-    reporterName,
-    contactInfo,
-    area,
-    category,
-    location,
-    description,
-    status: 'Pending',
-    assignedTeam: 'Unassigned',
-    priority: 'Medium',
-    dueDate: relativeIsoDate(3),
-    resolutionHours: null,
-    history: [
-      {
-        timestamp: formatNowLabel(),
-        note: `Request submitted by ${reporterName} (${contactInfo}) via Public Form.`
-      }
-    ]
-  };
+  let imageUrl = '';
+  let imagePath = '';
 
   try {
-    // Save to Firestore using numeric ID as the document key
+    if (fileToUpload) {
+      showToast('Uploading photo...');
+      const uploaded = await uploadImageToSupabase(fileToUpload, trackingId);
+      imageUrl = uploaded.imageUrl;
+      imagePath = uploaded.imagePath;
+    }
+
+    const newRequest = {
+      id: nextNumericId,
+      trackingId,
+      reporterName,
+      contactInfo,
+      area,
+      category,
+      location,
+      description,
+      imageUrl,
+      imagePath,
+      status: 'Pending',
+      assignedTeam: 'Unassigned',
+      priority: 'Medium',
+      dueDate: relativeIsoDate(3),
+      resolutionHours: null,
+      history: [
+        {
+          timestamp: formatNowLabel(),
+          note: `Request submitted by ${reporterName} (${contactInfo}) via Public Form.`
+        }
+      ]
+    };
+
     await setDoc(doc(db, 'service_requests', String(nextNumericId)), newRequest);
 
     document.getElementById('confirmation-tracking-id').textContent = trackingId;
@@ -522,19 +627,22 @@ async function handleCitizenFormSubmit(event) {
       <div><strong>Area / Zone:</strong> ${escapeHtml(area)}</div>
       <div><strong>Category:</strong> ${escapeHtml(category)}</div>
       <div><strong>Location:</strong> ${escapeHtml(location)}</div>
+      ${imageUrl ? `<div><strong>Photo:</strong> Attached</div>` : ''}
     `;
 
+    clearCitizenPhotoInput();
     document.getElementById('citizen-form-card').classList.add('hidden');
     document.getElementById('citizen-confirmation-card').classList.remove('hidden');
     showToast(`Submitted ${trackingId}`);
   } catch (err) {
-    console.error("Firestore save error:", err);
-    showToast('Failed to submit request to database.');
+    console.error("Submission error:", err);
+    showToast('Failed to upload photo or submit request.');
   }
 }
 
 function resetCitizenFormView() {
   document.getElementById('citizen-form').reset();
+  clearCitizenPhotoInput();
   prefillCitizenFormFromGoogle();
   ['err-reporter-name', 'err-reporter-contact', 'err-issue-area', 'err-issue-category', 'err-issue-location', 'err-issue-description']
     .forEach((id) => document.getElementById(id).classList.add('hidden'));
@@ -656,59 +764,67 @@ function renderQueueList() {
     return;
   }
 
-  tbody.innerHTML = filtered.map((req) => `
-    <tr>
-      <td><strong class="tracking-code">${escapeHtml(req.trackingId)}</strong></td>
-      <td>
-        <div style="font-weight:700; color:var(--text-primary);">${escapeHtml(req.location)}</div>
-        <div style="font-size:13px; color:var(--text-secondary); margin-top:2px;">${escapeHtml(req.description)}</div>
-        <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${escapeHtml(req.reporterName)} &bull; ${escapeHtml(req.contactInfo)}</div>
-      </td>
-      <td>
-        <div style="font-weight:600;">${escapeHtml(req.category)}</div>
-        <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(req.area)}</div>
-      </td>
-      <td><span class="badge ${getPriorityBadgeClass(req.priority)}">${escapeHtml(req.priority)}</span></td>
-      <td><span class="badge ${getStatusBadgeClass(req.status)}">${escapeHtml(req.status)}</span></td>
-      <td>${escapeHtml(req.assignedTeam)}</td>
-      <td style="white-space:nowrap;">${escapeHtml(req.dueDate || 'Not set')}</td>
-      <td>
-        <button type="button" class="btn btn-outline btn-sm" onclick="openManageModal(${req.id})">Manage</button>
-      </td>
-    </tr>
-  `).join('');
+  tbody.innerHTML = filtered.map((req) => {
+    const photoUrl = getRequestPhotoUrl(req);
+    return `
+      <tr>
+        <td><strong class="tracking-code">${escapeHtml(req.trackingId)}</strong></td>
+        <td>
+          <div style="font-weight:700; color:var(--text-primary);">${escapeHtml(req.location)}</div>
+          <div style="font-size:13px; color:var(--text-secondary); margin-top:2px;">${escapeHtml(req.description)}</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${escapeHtml(req.reporterName)} &bull; ${escapeHtml(req.contactInfo)}</div>
+          ${photoUrl ? `<img src="${escapeHtml(photoUrl)}" alt="Uploaded request photo" style="width:64px; height:64px; object-fit:cover; border-radius:6px; margin-top:6px; border:1px solid #cbd5e1;" />` : ''}
+        </td>
+        <td>
+          <div style="font-weight:600;">${escapeHtml(req.category)}</div>
+          <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(req.area)}</div>
+        </td>
+        <td><span class="badge ${getPriorityBadgeClass(req.priority)}">${escapeHtml(req.priority)}</span></td>
+        <td><span class="badge ${getStatusBadgeClass(req.status)}">${escapeHtml(req.status)}</span></td>
+        <td>${escapeHtml(req.assignedTeam)}</td>
+        <td style="white-space:nowrap;">${escapeHtml(req.dueDate || 'Not set')}</td>
+        <td>
+          <button type="button" class="btn btn-outline btn-sm" onclick="openManageModal(${req.id})">Manage</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
 
-  mobileList.innerHTML = filtered.map((req) => `
-    <article class="mobile-request-card">
-      <div class="mobile-card-top">
-        <span class="tracking-code">${escapeHtml(req.trackingId)} &bull; ${escapeHtml(req.category)}</span>
-        <span class="badge ${getStatusBadgeClass(req.status)}">${escapeHtml(req.status)}</span>
-      </div>
-      <div class="mobile-card-title">${escapeHtml(req.location)} (${escapeHtml(req.area)})</div>
-      <div class="mobile-card-desc">${escapeHtml(req.description)}</div>
-      <div class="mobile-card-meta">
-        <div>
-          <span class="meta-label">Assigned Team</span>
-          <span class="meta-val">${escapeHtml(req.assignedTeam)}</span>
+  mobileList.innerHTML = filtered.map((req) => {
+    const photoUrl = getRequestPhotoUrl(req);
+    return `
+      <article class="mobile-request-card">
+        <div class="mobile-card-top">
+          <span class="tracking-code">${escapeHtml(req.trackingId)} &bull; ${escapeHtml(req.category)}</span>
+          <span class="badge ${getStatusBadgeClass(req.status)}">${escapeHtml(req.status)}</span>
         </div>
-        <div>
-          <span class="meta-label">Priority &amp; Due</span>
-          <span class="meta-val">${escapeHtml(req.priority)} &bull; ${escapeHtml(req.dueDate || 'N/A')}</span>
+        <div class="mobile-card-title">${escapeHtml(req.location)} (${escapeHtml(req.area)})</div>
+        <div class="mobile-card-desc">${escapeHtml(req.description)}</div>
+        ${photoUrl ? `<img src="${escapeHtml(photoUrl)}" alt="Uploaded request photo" style="width:100%; max-height:180px; object-fit:cover; border-radius:8px; border:1px solid #cbd5e1;" />` : ''}
+        <div class="mobile-card-meta">
+          <div>
+            <span class="meta-label">Assigned Team</span>
+            <span class="meta-val">${escapeHtml(req.assignedTeam)}</span>
+          </div>
+          <div>
+            <span class="meta-label">Priority &amp; Due</span>
+            <span class="meta-val">${escapeHtml(req.priority)} &bull; ${escapeHtml(req.dueDate || 'N/A')}</span>
+          </div>
         </div>
-      </div>
-      <button type="button" class="btn btn-outline btn-sm btn-full" onclick="openManageModal(${req.id})">Manage</button>
-    </article>
-  `).join('');
+        <button type="button" class="btn btn-outline btn-sm btn-full" onclick="openManageModal(${req.id})">Manage</button>
+      </article>
+    `;
+  }).join('');
 }
 
 /* =========================================================================
-   MANAGE REQUEST MODAL & DELETE FUNCTION (UPDATES / DELETES IN FIRESTORE)
+   MANAGE REQUEST MODAL & DELETE FUNCTION
    ========================================================================= */
 function openManageModal(requestId) {
-  const req = requestsData.find((item) => item.id === requestId);
+  const req = requestsData.find((item) => Number(item.id) === Number(requestId));
   if (!req) return;
 
-  editingRequestId = requestId;
+  editingRequestId = Number(req.id);
   document.getElementById('modal-title').textContent = `Manage Request ${req.trackingId}`;
   document.getElementById('modal-request-summary').innerHTML = `
     <div><strong>Category &amp; Area:</strong> ${escapeHtml(req.category)} &mdash; ${escapeHtml(req.area)}</div>
@@ -722,6 +838,18 @@ function openManageModal(requestId) {
   document.getElementById('modal-priority').value = req.priority || 'Medium';
   document.getElementById('modal-due-date').value = req.dueDate || '';
   document.getElementById('modal-status-note').value = '';
+
+  const photoUrl = getRequestPhotoUrl(req);
+  const photoSection = document.getElementById('modal-photo-section');
+  const photoImg = document.getElementById('modal-photo-img');
+
+  if (photoUrl && photoSection && photoImg) {
+    photoImg.src = photoUrl;
+    photoSection.classList.remove('hidden');
+  } else if (photoSection && photoImg) {
+    photoImg.removeAttribute('src');
+    photoSection.classList.add('hidden');
+  }
 
   cancelDeleteRequest();
   renderModalHistory(req);
@@ -757,7 +885,7 @@ function handleModalBackdropClick(event) {
 
 function promptDeleteRequest() {
   if (editingRequestId === null) return;
-  const req = requestsData.find((item) => item.id === editingRequestId);
+  const req = requestsData.find((item) => Number(item.id) === Number(editingRequestId));
   const label = req ? `${req.trackingId} (${req.location})` : 'this request';
   document.getElementById('delete-confirm-text').textContent = `Delete ${label}? This cannot be undone.`;
   document.getElementById('delete-confirm-box').classList.remove('hidden');
@@ -770,10 +898,19 @@ function cancelDeleteRequest() {
 }
 
 async function deleteRequestById(requestId) {
-  const target = requestsData.find((item) => item.id === requestId);
+  const target = requestsData.find((item) => Number(item.id) === Number(requestId));
   if (!target) return null;
 
-  await deleteDoc(doc(db, 'service_requests', String(requestId)));
+  if (target.imagePath) {
+    const { error } = await supabase.storage
+      .from(SUPABASE_BUCKET)
+      .remove([target.imagePath]);
+    if (error) {
+      console.warn('Could not remove image from Supabase Storage:', error);
+    }
+  }
+
+  await deleteDoc(doc(db, 'service_requests', String(target.id)));
   return target;
 }
 
@@ -793,7 +930,7 @@ async function confirmDeleteRequest() {
 
 async function saveRequestManagementChanges() {
   if (editingRequestId === null) return;
-  const req = requestsData.find((item) => item.id === editingRequestId);
+  const req = requestsData.find((item) => Number(item.id) === Number(editingRequestId));
   if (!req) return;
 
   const nextStatus = document.getElementById('modal-status').value;
@@ -835,7 +972,7 @@ async function saveRequestManagementChanges() {
   });
 
   try {
-    const docRef = doc(db, 'service_requests', String(editingRequestId));
+    const docRef = doc(db, 'service_requests', String(req.id));
     await updateDoc(docRef, {
       status: nextStatus,
       assignedTeam: nextTeam,
@@ -932,79 +1069,6 @@ function renderReportsInsights() {
 }
 
 /* =========================================================================
-   HELPERS (HTML ESCAPING & TOAST)
-   ========================================================================= */
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function showToast(message) {
-  const toastEl = document.getElementById('toast-banner');
-  toastEl.textContent = message;
-  toastEl.classList.remove('hidden');
-
-  if (toastTimeoutId) {
-    clearTimeout(toastTimeoutId);
-  }
-  toastTimeoutId = setTimeout(() => {
-    toastEl.classList.add('hidden');
-  }, 2600);
-}
-
-/* =========================================================================
-   EXPOSE FUNCTIONS TO WINDOW (REQUIRED FOR INLINE HTML ONCLICK/ONSUBMIT)
-   ========================================================================= */
-Object.assign(window, {
-  resetSampleData,
-  signInWithGoogle,
-  signInWithDemoGoogle,
-  handleGoogleSignOut,
-  openPublicView,
-  openStaffPortalView,
-  fillDefaultPin,
-  handlePinLogin,
-  switchStaffTab,
-  handleCitizenFormSubmit,
-  resetCitizenFormView,
-  togglePendingOnly,
-  syncStatusDropdown,
-  renderQueueList,
-  openManageModal,
-  closeManageModal,
-  handleModalBackdropClick,
-  promptDeleteRequest,
-  cancelDeleteRequest,
-  confirmDeleteRequest,
-  saveRequestManagementChanges,
-  openTrackView,
-  trackCurrentConfirmationRequest,
-  handleTrackRequestSubmit
-});
-
-window.addEventListener('DOMContentLoaded', () => {
-  subscribeToRequests();
-
-  onAuthStateChanged(auth, (user) => {
-    
-    if (user) {
-      applySignedInUI({
-        name: user.displayName || 'Google User',
-        email: user.email || '',
-        picture: user.photoURL || ''
-      });
-    } else if (!googleUser) {
-      openLoginView();
-    }
-  });
-});
-
-
-/* =========================================================================
    PUBLIC REQUEST TRACKING
    ========================================================================= */
 function openTrackView(prefillTrackingId = '') {
@@ -1051,7 +1115,6 @@ function handleTrackRequestSubmit(event) {
 
 function lookupAndRenderTrackedRequest(rawQuery) {
   const cleaned = rawQuery.trim().toUpperCase();
-  // Allow searching by "#CSR-000001", "CSR-000001", or just "1"
   const numericOnly = cleaned.replace(/^#?CSR-0*/, '');
 
   const match = requestsData.find((req) => {
@@ -1106,6 +1169,72 @@ function lookupAndRenderTrackedRequest(rawQuery) {
   }
 }
 
+/* =========================================================================
+   HELPERS & WINDOW EXPORTS
+   ========================================================================= */
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
+function showToast(message) {
+  const toastEl = document.getElementById('toast-banner');
+  toastEl.textContent = message;
+  toastEl.classList.remove('hidden');
 
+  if (toastTimeoutId) {
+    clearTimeout(toastTimeoutId);
+  }
+  toastTimeoutId = setTimeout(() => {
+    toastEl.classList.add('hidden');
+  }, 2600);
+}
 
+Object.assign(window, {
+  resetSampleData,
+  signInWithGoogle,
+  signInWithDemoGoogle,
+  handleGoogleSignOut,
+  openPublicView,
+  openStaffPortalView,
+  fillDefaultPin,
+  handlePinLogin,
+  switchStaffTab,
+  handleCitizenFormSubmit,
+  resetCitizenFormView,
+  handleCitizenPhotoChange,
+  clearCitizenPhotoInput,
+  togglePendingOnly,
+  syncStatusDropdown,
+  renderQueueList,
+  openManageModal,
+  closeManageModal,
+  handleModalBackdropClick,
+  promptDeleteRequest,
+  cancelDeleteRequest,
+  confirmDeleteRequest,
+  saveRequestManagementChanges,
+  openTrackView,
+  trackCurrentConfirmationRequest,
+  handleTrackRequestSubmit
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  subscribeToRequests();
+
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      applySignedInUI({
+        name: user.displayName || 'Google User',
+        email: user.email || '',
+        picture: user.photoURL || ''
+      });
+    } else if (!googleUser) {
+      openLoginView();
+    }
+  });
+});

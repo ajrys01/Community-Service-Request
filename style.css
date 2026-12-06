@@ -1127,3 +1127,40 @@
     flex-direction: column;
   }
 }
+
+.photo-preview-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.photo-preview-img {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+}
+
+.modal-photo-box {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+
+.modal-photo-img {
+  display: block;
+  max-width: 100%;
+  max-height: 280px;
+  width: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+}
+
+.photo-missing-note {
+  font-size: 13px;
+  color: var(--text-muted);
+}
